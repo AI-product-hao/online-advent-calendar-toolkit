@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advent Calendar Note Generator for Friends (Offline-Ready)</title>
+  <style>
+    :root {
+      --bg: #f7f1e8;
+      --card: #fffaf2;
+      --ink: #2b2118;
+      --muted: #6b5b4b;
+      --red: #b8332a;
+      --green: #245c3f;
+      --border: #e5d8c5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+    .sub { color: var(--muted); margin: 0; font-size: 0.98rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 24px rgba(43, 33, 24, 0.06);
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+    textarea {
+      width: 100%;
+      border: 1px solid #d7c7b0;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 16px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+      resize: vertical;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-pri { background: var(--red); color: #fff; }
+    .btn-sec { background: var(--green); color: #fff; }
+    .btn-ghost { background: #fff; color: var(--ink); border-color: #d7c7b0; }
+    .status { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--green); min-height: 22px; }
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    footer a { color: var(--red); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Advent Calendar Note Generator</h1>
+      <p class="sub">Pick a category, shuffle 54 friend-ready notes under 200 characters, or edit your own.</p>
+    </header>
+
+    <section class="card" aria-label="Note generator">
+      <div class="filters" role="group" aria-label="Note categories">
+        <button type="button" class="chip" data-cat="all" aria-pressed="true">All (54)</button>
+        <button type="button" class="chip" data-cat="funny" aria-pressed="false">Funny</button>
+        <button type="button" class="chip" data-cat="warm" aria-pressed="false">Warm</button>
+        <button type="button" class="chip" data-cat="music_and_movies" aria-pressed="false">Music &amp; Movies</button>
+        <button type="button" class="chip" data-cat="long_distance" aria-pressed="false">Long Distance</button>
+        <button type="button" class="chip" data-cat="group_chat" aria-pressed="false">Group Chat</button>
+      </div>
+
+      <textarea id="note-box" rows="4" maxlength="200" aria-label="Generated advent note"></textarea>
+      <div class="meta">
+        <span id="cat-label">Category: All</span>
+        <span><span id="char-count">0</span> / 200 chars</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-pri" id="btn-shuffle">Shuffle Note</button>
+        <button type="button" class="btn btn-sec" id="btn-copy">Copy Note</button>
+        <a class="btn btn-ghost" href="https://onlineadventwithfriends.com/" target="_blank" rel="noopener noreferrer">Open 24-Door Calendar →</a>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <footer>
+      Part of the MIT-licensed <a href="https://onlineadventwithfriends.com/">Online Advent With Friends</a> toolkit.
+      Browse more prompts at <a href="https://onlineadventwithfriends.com/note-ideas">/note-ideas</a>.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var NOTES = [
+        ["funny", "Happy December! Remember when you swore you'd be organized by November? Still rooting for you from Door #1."],
+        ["funny", "Your annual reminder that hot chocolate counts as a vegetable if you wish hard enough. Have a cozy week!"],
+        ["funny", "If anyone asks, I was definitely the best-behaved friend in the group chat this year. No further questions."],
+        ["funny", "Officially granting you permission to skip one adult responsibility today and blame it on festive cheer."],
+        ["funny", "May your coffee stay warm longer than it takes us to pick a restaurant for Friday dinner."],
+        ["funny", "Plot twist: you're the favorite friend. Don't screenshot this or the rest of the chat will riot."],
+        ["warm", "Thank you for always answering voice notes, even when they accidentally turn into mini podcasts."],
+        ["warm", "One of my favorite memories this year was just hanging out with you and laughing over nothing."],
+        ["warm", "You bring calm and kindness into every room you walk into. Grateful to have you in my corner!"],
+        ["warm", "Hope today feels lighter, slower, and full of little things that make you smile."],
+        ["warm", "Proud of how hard you worked this year—even on the messy days nobody else saw."],
+        ["warm", "Thank you for showing up every single time it mattered this year. You're a real one."],
+        ["music_and_movies", "Today's homework: queue up your favorite nostalgic winter song and play it ridiculously loud."],
+        ["music_and_movies", "Hot take behind this door: Die Hard is officially allowed on the December movie marathon list."],
+        ["music_and_movies", "Drop the song that defined your year in the group chat right after you read this note!"],
+        ["music_and_movies", "Send me your top 3 tracks from this year—I'm building a winter driving playlist for us."],
+        ["long_distance", "Different zip codes, same chaotic friendship. Counting down the days till we catch up in person!"],
+        ["long_distance", "Sending a virtual hug across time zones. Text me one tiny win from your week today!"],
+        ["long_distance", "Even when we go weeks without talking, picking right back up with you feels effortless."],
+        ["long_distance", "Next time we're in the same city, first round of coffee or dessert is 100% on me."],
+        ["group_chat", "Group chat MVP award goes to you for keeping our plans alive all year long."],
+        ["group_chat", "Without you replying first, half our plans would stay in draft mode forever. Thank you!"],
+        ["group_chat", "Tell the group one random good thing that happened to you this week—we're celebrating small wins!"],
+        ["group_chat", "Raising an imaginary mug of cocoa to another year of chaos, playlists, and good memories together."]
+      ];
+
+      var activeCat = "all";
+      var box = document.getElementById("note-box");
+      var countEl = document.getElementById("char-count");
+      var catEl = document.getElementById("cat-label");
+      var statusEl = document.getElementById("status");
+
+      function loadFullJsonIfHosted() {
+        if (location.protocol === "file:") return;
+        fetch("./note-ideas.json")
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && Array.isArray(data.ideas) && data.ideas.length) {
+              NOTES = data.ideas.map(function (item) { return [item.category, item.text]; });
+            }
+          })
+          .catch(function () {});
+      }
+
+      function updateCount() {
+        countEl.textContent = String(box.value.length);
+      }
+
+      function pickRandom() {
+        var pool = activeCat === "all"
+          ? NOTES
+          : NOTES.filter(function (n) { return n[0] === activeCat; });
+        if (!pool.length) return;
+        var choice = pool[Math.floor(Math.random() * pool.length)];
+        box.value = choice[1];
+        catEl.textContent = "Category: " + choice[0].replace(/_/g, " ");
+        statusEl.textContent = "";
+        updateCount();
+      }
+
+      document.querySelectorAll(".chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeCat = btn.getAttribute("data-cat") || "all";
+          document.querySelectorAll(".chip").forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          pickRandom();
+        });
+      });
+
+      document.getElementById("btn-shuffle").addEventListener("click", pickRandom);
+      box.addEventListener("input", updateCount);
+      document.getElementById("btn-copy").addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(box.value).then(function () {
+            statusEl.textContent = "Copied to clipboard!";
+          }).catch(function () {
+            statusEl.textContent = "Select the text above and copy manually.";
+          });
+        } else {
+          box.select();
+          document.execCommand("copy");
+          statusEl.textContent = "Copied!";
+        }
+      });
+
+      loadFullJsonIfHosted();
+      pickRandom();
+    })();
+  </script>
+</body>
+</html>
